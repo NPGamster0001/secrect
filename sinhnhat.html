@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bấm vào đây nèee</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  background: linear-gradient(160deg, #ffe3ec 0%, #ffc2d4 50%, #ff9ebb 100%);
+  color: #6b2140;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.stage {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  text-align: center;
+}
+
+.title {
+  font-size: clamp(1.6rem, 6vw, 2.8rem);
+  color: #d6336c;
+  text-shadow: 0 2px 8px rgba(255, 255, 255, 0.7);
+  margin-bottom: 8px;
+}
+
+.hint {
+  font-size: 1rem;
+  opacity: 0.85;
+  margin-bottom: 150px;
+  transition: opacity 0.4s;
+}
+
+.envelope-wrap { position: relative; width: 300px; height: 200px; margin-top: 40px; }
+
+.envelope {
+  position: relative;
+  width: 300px;
+  height: 200px;
+  cursor: pointer;
+  filter: drop-shadow(0 12px 18px rgba(150, 30, 70, 0.35));
+  animation: bob 3s ease-in-out infinite;
+  outline: none;
+}
+.envelope.open { animation: none; }
+
+@keyframes bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.back { position: absolute; inset: 0; background: #f06292; border-radius: 6px; z-index: 0; }
+
+.pocket {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, #f8a5c2, #f06292);
+  clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  border-radius: 6px;
+  z-index: 3;
+}
+
+.flap {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 110px;
+  background: linear-gradient(180deg, #ec407a, #f06292);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top center;
+  transition: transform 0.6s ease, z-index 0s 0.3s;
+  z-index: 4;
+}
+.envelope.open .flap { transform: rotateX(180deg); z-index: 1; }
+
+.seal {
+  position: absolute;
+  top: 82px; left: 50%;
+  width: 34px; height: 34px;
+  margin-left: -17px;
+  border-radius: 50%;
+  background: #c2185b;
+  color: #fff;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  transition: opacity 0.3s, transform 0.3s;
+}
+.envelope.open .seal { opacity: 0; transform: scale(0.3); pointer-events: none; }
+
+/* ===== Lá thư ===== */
+.letter {
+  position: absolute;
+  left: 15px; bottom: 10px;
+  width: 270px; height: 170px;
+  background: #fffdf7;
+  border-radius: 6px;
+  z-index: 2;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+  transition: transform 0.8s ease 0.5s, height 0.8s ease 0.5s;
+  pointer-events: none;           /* thư đóng: bấm xuyên qua để mở phong bì */
+}
+.envelope.open .letter {
+  transform: translateY(-150px);
+  height: 300px;
+  pointer-events: auto;
+}
+
+/* Vùng nội dung có thể kéo / cuộn */
+.letter-scroll {
+  height: 100%;
+  overflow-y: auto;
+  padding: 18px 16px 40px;
+  touch-action: pan-y;            /* vuốt dọc trên điện thoại */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #f8a5c2 transparent;
+  cursor: grab;
+}
+.letter-scroll.dragging { cursor: grabbing; }
+.letter-scroll::-webkit-scrollbar { width: 5px; }
+.letter-scroll::-webkit-scrollbar-thumb { background: #f8a5c2; border-radius: 4px; }
+
+.letter-content h2 { font-size: 1.15rem; color: #d6336c; margin-bottom: 12px; text-align: left; }
+
+.line {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 10px;
+  text-align: left;
+  opacity: 0;
+  transform: translateY(10px);
+}
+.sign { font-weight: bold; color: #d6336c; }
+
+.envelope.open .line { animation: fadeUp 0.7s ease forwards; }
+.envelope.open .line:nth-of-type(1) { animation-delay: 1.3s; }
+.envelope.open .line:nth-of-type(2) { animation-delay: 1.9s; }
+.envelope.open .line:nth-of-type(3) { animation-delay: 2.5s; }
+.envelope.open .line:nth-of-type(4) { animation-delay: 3.1s; }
+.envelope.open .line:nth-of-type(5) { animation-delay: 3.7s; }
+.envelope.open .line:nth-of-type(6) { animation-delay: 4.3s; }
+.envelope.open .line:nth-of-type(7) { animation-delay: 4.9s; }
+.envelope.open .line:nth-of-type(8) { animation-delay: 5.5s; }
+
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+/* Gợi ý "kéo lên để đọc tiếp" */
+.scroll-hint {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: 38px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  font-size: 0.78rem;
+  color: #d6336c;
+  background: linear-gradient(to bottom, rgba(255, 253, 247, 0), #fffdf7 70%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.scroll-hint.show { opacity: 1; animation: nudge 1.2s ease-in-out infinite; }
+
+@keyframes nudge {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+/* ===== Tim & hoa bay lơ lửng ở nền ===== */
+.floater {
+  position: fixed;
+  bottom: -50px;
+  pointer-events: none;
+  z-index: 0;
+  line-height: 1;
+  opacity: 0;
+  animation: floatUp linear forwards;
+}
+
+@keyframes floatUp {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  10%  { opacity: 0.85; }
+  50%  { transform: translate(var(--sway), -55vh) rotate(180deg); }
+  90%  { opacity: 0.85; }
+  100% { transform: translate(calc(var(--sway) * -1), -115vh) rotate(360deg); opacity: 0; }
+}
+
+.heart {
+  position: fixed;
+  left: 0; top: 0;
+  pointer-events: none;
+  z-index: 999;
+  line-height: 1;
+  will-change: transform, opacity;
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+}
+</style>
+</head>
+<body>
+  <main class="stage">
+    <h1 class="title">Hiluuu lefeeee! </h1>
+    <p class="hint" id="hint">Bấm vào đây có bất ngờ nè:>> 💌</p>
+
+    <div class="envelope-wrap">
+      <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Mở lá thư">
+        <div class="back"></div>
+        <div class="letter" id="letter">
+          <div class="letter-scroll" id="letterScroll">
+            <div class="letter-content">
+              <h2>Gửi <span id="name">yêu của tớ</span>,</h2>
+              <p class="line">Chúc cậu sinh nhật thật vui vẻ nhé >v< 🎉</p>
+              <p class="line">Chúc cậu tuổi mới thật vui vẻ, hạnh phúc và luôn tự tin nhéeeeee 💖</p>
+              <p class="line">Chúc cậu và tớ sẽ luôn hạnh phúc như thế này:>>> 💖</p>
+              <p class="line">Chúc cậu sẽ thực hiện được ước mơ của mình >v< ✨</p>
+              <p class="line">Đừng lo lắng tớ sẽ ghét bỏ cậu nhé. Cậu có giận dỗi hay có ra sao thì tớ vẫn sẽ yêu cậu thuiiii 💖</p>
+              <p class="line sign">Chúc cô gái của tớ sinh nhật vui vẻ! 🎂</p>
+              <p class="line sign">Tớ yêu cậu nhiều lắmmm! 💖</p>
+              <p class="line sign">Ký tên: NP Đẹp trai 😎</p>
+            </div>
+          </div>
+          <div class="scroll-hint" id="scrollHint">▲ kéo lên để đọc tiếp</div>
+        </div>
+        <div class="pocket"></div>
+        <div class="flap"></div>
+        <div class="seal">♥</div>
+      </div>
+    </div>
+  </main>
+
+<script>
+// ====== Tuỳ chỉnh tên người nhận tại đây ======
+const RECIPIENT_NAME = "yêu của tớ";
+// ==============================================
+
+const envelope = document.getElementById("envelope");
+const hint = document.getElementById("hint");
+const scroller = document.getElementById("letterScroll");
+const scrollHint = document.getElementById("scrollHint");
+document.getElementById("name").textContent = RECIPIENT_NAME;
+
+const HEART_CHARS = ["❤", "💖", "💗", "💕", "💘", "♥"];
+const HEART_COLORS = ["#ff4d6d", "#ff758f", "#ff85a1", "#f06292", "#e91e63", "#ff9ebb"];
+
+function burstHearts(x, y, count = 14) {
+  for (let i = 0; i < count; i++) {
+    const heart = document.createElement("span");
+    heart.className = "heart";
+    heart.textContent = HEART_CHARS[Math.floor(Math.random() * HEART_CHARS.length)];
+    heart.style.color = HEART_COLORS[Math.floor(Math.random() * HEART_COLORS.length)];
+    heart.style.fontSize = 14 + Math.random() * 20 + "px";
+    document.body.appendChild(heart);
+
+    const angle = Math.random() * Math.PI * 2;
+    const distance = 60 + Math.random() * 120;
+    const dx = Math.cos(angle) * distance;
+    const dy = Math.sin(angle) * distance - 40;
+    const fall = 60 + Math.random() * 80;
+    const rot = (Math.random() - 0.5) * 120;
+    const duration = 1100 + Math.random() * 900;
+
+    const animation = heart.animate(
+      [
+        { transform: `translate(${x}px, ${y}px) scale(0.2) rotate(0deg)`, opacity: 1 },
+        { transform: `translate(${x + dx}px, ${y + dy}px) scale(1.1) rotate(${rot / 2}deg)`, opacity: 1, offset: 0.55 },
+        { transform: `translate(${x + dx * 1.1}px, ${y + dy + fall}px) scale(0.8) rotate(${rot}deg)`, opacity: 0 }
+      ],
+      { duration, easing: "cubic-bezier(.2,.7,.3,1)", fill: "forwards" }
+    );
+    animation.onfinish = () => heart.remove();
+  }
+}
+
+// Hiện / ẩn gợi ý "kéo lên" tuỳ theo còn nội dung phía dưới hay không
+function updateScrollHint() {
+  const isOpen = envelope.classList.contains("open");
+  const hasMore = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop > 8;
+  scrollHint.classList.toggle("show", isOpen && hasMore);
+}
+scroller.addEventListener("scroll", updateScrollHint);
+window.addEventListener("resize", updateScrollHint);
+
+function toggleEnvelope() {
+  const isOpening = !envelope.classList.contains("open");
+  envelope.classList.toggle("open");
+
+  if (isOpening) {
+    const rect = envelope.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    burstHearts(cx, cy, 30);
+    setTimeout(() => burstHearts(cx, cy - 80, 18), 500);
+    hint.style.opacity = "0";
+    setTimeout(updateScrollHint, 1600);   // sau khi thư trượt lên xong
+  } else {
+    hint.style.opacity = "0.85";
+    scroller.scrollTop = 0;
+    updateScrollHint();
+  }
+}
+
+envelope.addEventListener("click", (e) => {
+  e.stopPropagation();
+  // Chạm / kéo trong lá thư đang mở thì chỉ để đọc, không đóng phong bì
+  if (envelope.classList.contains("open") && e.target.closest(".letter")) return;
+  toggleEnvelope();
+});
+
+envelope.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    toggleEnvelope();
+  }
+});
+
+// Kéo thư bằng chuột (điện thoại thì vuốt tự nhiên, chuột lăn cũng cuộn được)
+let dragging = false, startY = 0, startTop = 0;
+
+scroller.addEventListener("pointerdown", (e) => {
+  if (e.pointerType !== "mouse") return;
+  dragging = true;
+  startY = e.clientY;
+  startTop = scroller.scrollTop;
+  scroller.setPointerCapture(e.pointerId);
+  scroller.classList.add("dragging");
+});
+
+scroller.addEventListener("pointermove", (e) => {
+  if (!dragging) return;
+  scroller.scrollTop = startTop + (startY - e.clientY);
+});
+
+function endDrag() {
+  dragging = false;
+  scroller.classList.remove("dragging");
+}
+scroller.addEventListener("pointerup", endDrag);
+scroller.addEventListener("pointercancel", endDrag);
+
+// Tim & hoa bay lơ lửng ở nền
+const FLOATERS = ["💗", "💖", "💕", "❤️", "🌸", "🌷", "🌺", "🌼", "🌹", "💮"];
+
+function spawnFloater() {
+  const el = document.createElement("span");
+  el.className = "floater";
+  el.textContent = FLOATERS[Math.floor(Math.random() * FLOATERS.length)];
+  el.style.left = Math.random() * 100 + "vw";
+  el.style.fontSize = 16 + Math.random() * 24 + "px";
+  el.style.animationDuration = 8 + Math.random() * 8 + "s";
+  el.style.setProperty("--sway", (Math.random() * 120 - 60) + "px");
+  document.body.appendChild(el);
+  el.addEventListener("animationend", () => el.remove());
+}
+
+for (let i = 0; i < 8; i++) setTimeout(spawnFloater, i * 250);
+setInterval(spawnFloater, 700);
+
+document.addEventListener("click", (e) => {
+  if (envelope.contains(e.target)) return;
+  burstHearts(e.clientX, e.clientY, 12);
+});
+</script>
+</body>
+</html>
